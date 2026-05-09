@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Mis Gastos</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a1a2e'/%3E%3Crect x='28' y='64' width='136' height='90' rx='14' fill='none' stroke='%23c8a96e' stroke-width='9'/%3E%3Crect x='28' y='82' width='136' height='20' fill='%23c8a96e' opacity='0.25'/%3E%3Crect x='108' y='96' width='44' height='32' rx='10' fill='%23c8a96e'/%3E%3Ccircle cx='124' cy='112' r='7' fill='%231a1a2e'/%3E%3Crect x='52' y='46' width='88' height='26' rx='10' fill='none' stroke='%23c8a96e' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231a1a2e'/%3E%3Crect x='28' y='64' width='136' height='90' rx='14' fill='none' stroke='%23c8a96e' stroke-width='9'/%3E%3Crect x='28' y='82' width='136' height='20' fill='%23c8a96e' opacity='0.25'/%3E%3Crect x='108' y='96' width='44' height='32' rx='10' fill='%23c8a96e'/%3E%3Ccircle cx='124' cy='112' r='7' fill='%231a1a2e'/%3E%3Crect x='52' y='46' width='88' height='26' rx='10' fill='none' stroke='%23c8a96e' stroke-width='7'/%3E%3C/svg%3E">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
 
@@ -438,6 +440,34 @@
     letter-spacing: 0.5px; padding: 8px 4px 4px; 
   }
 
+  /* ── CONSULTAS ── */
+  .consultas-filters {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .filter-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .filter-row:last-child { margin-bottom: 0; }
+  .filter-group { flex: 1; }
+  .filter-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .btn-buscar {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--accent), #a8882e);
+    color: #0f0f1a; font-size: 15px; font-weight: 600;
+    border: none; border-radius: var(--radius);
+    cursor: pointer; font-family: 'DM Sans';
+    margin-top: 4px;
+  }
+  .consulta-result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 16px 0 10px;
+  }
+  .consulta-result-title { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+  .consulta-result-total { font-size: 18px; font-weight: 600; color: var(--accent2); }
+  .consulta-count { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
   /* ── EXPENSE CARD ACTIONS ── */
   .expense-card-actions {
     display: none;
@@ -491,6 +521,7 @@
       <button class="tab active" data-tab="gastos" onclick="showTab('gastos')">Gastos</button>
       <button class="tab" data-tab="resumen" onclick="showTab('resumen')">Resumen</button>
       <button class="tab" data-tab="anual" onclick="showTab('anual')">Anual</button>
+      <button class="tab" data-tab="consultas" onclick="showTab('consultas')">Consultas</button>
       <button class="tab" data-tab="settings" onclick="showTab('settings')">Config</button>
     </div>
   </div>
@@ -618,8 +649,8 @@ function showTab(tab) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   const fab = document.getElementById('fab-btn');
   fab.style.display = (tab === 'gastos') ? 'flex' : 'none';
-  // Hide month nav on settings
-  document.getElementById('month-nav-wrap').style.display = (tab === 'settings') ? 'none' : 'flex';
+  // Hide month nav on settings and consultas
+  document.getElementById('month-nav-wrap').style.display = (tab === 'settings' || tab === 'consultas') ? 'none' : 'flex';
   render();
 }
 
@@ -644,6 +675,7 @@ function render() {
   if (currentTab === 'gastos') content.innerHTML = renderGastos();
   else if (currentTab === 'resumen') content.innerHTML = renderResumen();
   else if (currentTab === 'anual') content.innerHTML = renderAnual();
+  else if (currentTab === 'consultas') content.innerHTML = renderConsultas();
   else if (currentTab === 'settings') content.innerHTML = renderSettings();
 }
 
@@ -875,6 +907,110 @@ function renderAnual() {
   html += `</div>`;
 
   return html;
+}
+
+// ── CONSULTAS TAB ──
+function renderConsultas() {
+  const years = [...new Set(state.expenses.map(e => e.year))].sort((a,b) => b-a);
+  if (years.length === 0) years.push(new Date().getFullYear());
+
+  const yearOptions = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  const monthOptions = `<option value="">Todo el año</option>` + MONTHS.map((m,i) => `<option value="${i}">${m}</option>`).join('');
+
+  const catOptions = `<option value="">Todas las categorías</option>` + state.categories.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+
+  // Build payment options flat list (only non-group)
+  const payOptions = [`<option value="">Todas las formas de pago</option>`];
+  const addPayOpts = (parentId) => {
+    state.paymentMethods.filter(p => p.parentId === parentId).forEach(p => {
+      if (p.type === 'group') { addPayOpts(p.id); }
+      else { payOptions.push(`<option value="${p.id}">${p.name}</option>`); }
+    });
+  };
+  addPayOpts(null);
+
+  let html = `<div class="consultas-filters">
+    <div class="filter-row">
+      <div class="filter-group">
+        <label class="filter-label">Año</label>
+        <select class="form-select" id="q-year">${yearOptions}</select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Mes</label>
+        <select class="form-select" id="q-month">${monthOptions}</select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label class="filter-label">Categoría</label>
+        <select class="form-select" id="q-cat">${catOptions}</select>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <label class="filter-label">Forma de pago</label>
+        <select class="form-select" id="q-pay">${payOptions.join('')}</select>
+      </div>
+    </div>
+    <button class="btn-buscar" onclick="buscarConsulta()">🔍 Consultar</button>
+  </div>
+  <div id="consulta-results"></div>`;
+
+  return html;
+}
+
+function buscarConsulta() {
+  const year = parseInt(document.getElementById('q-year').value);
+  const monthVal = document.getElementById('q-month').value;
+  const catId = document.getElementById('q-cat').value;
+  const payId = document.getElementById('q-pay').value;
+
+  let filtered = state.expenses.filter(e => !e.draft && e.year === year);
+  if (monthVal !== '') filtered = filtered.filter(e => e.month === parseInt(monthVal));
+  if (catId) filtered = filtered.filter(e => e.categoryId === catId);
+  if (payId) filtered = filtered.filter(e => e.paymentId === payId);
+
+  const sorted = [...filtered].sort((a,b) => new Date(b.date) - new Date(a.date));
+  const total = sorted.reduce((s,e) => s + e.amount, 0);
+
+  const periodLabel = monthVal !== '' ? `${MONTHS[parseInt(monthVal)]} ${year}` : `${year}`;
+  const catLabel = catId ? state.categories.find(c=>c.id===catId)?.name : 'Todas las categorías';
+  const payLabel = payId ? getPaymentName(payId) : 'Todas las formas de pago';
+
+  let html = '';
+  if (sorted.length === 0) {
+    html = `<div class="empty-state"><div class="icon">🔍</div><p>No hay gastos para<br>los filtros seleccionados.</p></div>`;
+  } else {
+    html = `<div class="consulta-result-header">
+      <div>
+        <div class="consulta-result-title">${periodLabel} · ${catLabel}</div>
+        <div class="consulta-count">${payLabel} · ${sorted.length} gasto${sorted.length !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="consulta-result-total">${fmt(total)}</div>
+    </div>`;
+
+    sorted.forEach(e => {
+      const cat = state.categories.find(c => c.id === e.categoryId) || {icon:'📦',name:'Otros'};
+      const pay = getPaymentName(e.paymentId);
+      const ds = formatDate(e.date);
+      let badges = '';
+      if (e.recurring) badges += `<span class="recurring-badge">🔄</span>`;
+      if (e.installmentInfo) badges += `<span class="installment-badge">💳 ${e.installmentInfo.current}/${e.installmentInfo.total}</span>`;
+      html += `<div class="expense-card" onclick="editExpense('${e.id}')">
+        <div class="cat-icon">${cat.icon}</div>
+        <div class="expense-info">
+          <div class="expense-name">${e.description}</div>
+          <div class="expense-meta"><span>${cat.name}</span><span>·</span><span>${pay}</span>${badges}</div>
+        </div>
+        <div class="expense-right">
+          <div class="expense-amount">${fmt(e.amount)}</div>
+          <div class="expense-date">${ds}</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  document.getElementById('consulta-results').innerHTML = html;
 }
 
 // ── SETTINGS TAB ──
