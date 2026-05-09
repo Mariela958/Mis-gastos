@@ -437,6 +437,37 @@
     font-size: 11px; color: var(--text3); text-transform: uppercase;
     letter-spacing: 0.5px; padding: 8px 4px 4px; 
   }
+
+  /* ── EXPENSE CARD ACTIONS ── */
+  .expense-card-actions {
+    display: none;
+    position: absolute;
+    top: 8px; right: 8px;
+    gap: 6px;
+  }
+  .expense-card:active .expense-card-actions,
+  .expense-card.actions-open .expense-card-actions {
+    display: flex;
+  }
+  .card-btn-edit {
+    background: var(--surface3); color: var(--text2);
+    border: 1px solid var(--border);
+    width: 30px; height: 30px; border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-btn-delete {
+    background: rgba(224,94,94,0.15); color: var(--danger);
+    border: 1px solid rgba(224,94,94,0.25);
+    width: 30px; height: 30px; border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .expense-card { touch-action: manipulation; user-select: none; }
+  .expense-card.actions-open { background: var(--surface2); }
+  .expense-card.actions-open .expense-card-actions { display: flex; }
+  .expense-card.actions-open .expense-amount { margin-right: 72px; }
+  .expense-card.actions-open .expense-date { margin-right: 72px; }
 </style>
 </head>
 <body>
@@ -679,7 +710,7 @@ function renderGastos() {
     let badges = '';
     if (e.recurring) badges += `<span class="recurring-badge">🔄 Recurrente</span>`;
     if (e.installmentInfo) badges += `<span class="installment-badge">💳 ${e.installmentInfo.current}/${e.installmentInfo.total}</span>`;
-    html += `<div class="expense-card ${e.installmentInfo ? 'installment-card' : ''}" onclick="editExpense('${e.id}')">
+    html += `<div class="expense-card ${e.installmentInfo ? 'installment-card' : ''}" id="card-${e.id}" onclick="toggleCardActions('${e.id}', event)">
       <div class="cat-icon">${cat.icon}</div>
       <div class="expense-info">
         <div class="expense-name">${e.description}</div>
@@ -688,6 +719,10 @@ function renderGastos() {
       <div class="expense-right">
         <div class="expense-amount">${fmt(e.amount)}</div>
         <div class="expense-date">${dateStr}</div>
+      </div>
+      <div class="expense-card-actions">
+        <button class="card-btn-edit" onclick="event.stopPropagation(); editExpense('${e.id}')">✏️</button>
+        <button class="card-btn-delete" onclick="event.stopPropagation(); deleteExpense('${e.id}')">🗑️</button>
       </div>
     </div>`;
   });
@@ -1202,6 +1237,24 @@ function deleteExpense(id) {
     render();
     showToast('Gasto eliminado');
   });
+}
+
+let openCardId = null;
+function toggleCardActions(id, event) {
+  if (openCardId && openCardId !== id) {
+    const prev = document.getElementById('card-' + openCardId);
+    if (prev) prev.classList.remove('actions-open');
+  }
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  const isOpen = card.classList.contains('actions-open');
+  if (isOpen) {
+    card.classList.remove('actions-open');
+    openCardId = null;
+  } else {
+    card.classList.add('actions-open');
+    openCardId = id;
+  }
 }
 
 // ═══════════════════════════════════════════════════════
